@@ -17,6 +17,7 @@ from __future__ import annotations
 import csv
 import io
 import math
+import os
 import re
 import threading
 import time
@@ -243,19 +244,22 @@ async def serve_index(request: Request) -> Response:
 
 async def api_health(request: Request) -> JSONResponse:
     db_exists = Path(engine.DB_PATH).exists()
+    db_url_set = bool((os.environ.get("NOVAMART_DB_URL") or "").strip())
     return JSONResponse(
         {
-            "ok": db_exists,
+            "ok": db_exists or db_url_set,
+            "db_ready": db_exists,
+            "db_url_configured": db_url_set,
             "db_path": Path(engine.DB_PATH).name,
             "ai_configured": engine.ai_configured(),
+            "is_vercel": engine.IS_VERCEL,
             "views": sorted(engine.ALLOWED_VIEWS),
         }
     )
 
 
 def _load_meta_sync() -> dict:
-    if not Path(engine.DB_PATH).exists():
-        raise FileNotFoundError("ecommerce.db not found. Run `python scripts/build_database.py`.")
+    engine.ensure_database()
     states_df = cached_query("SELECT DISTINCT customer_state FROM vw_orders ORDER BY 1")
     years_df = cached_query("SELECT DISTINCT STRFTIME('%Y', order_date) AS yr FROM vw_orders ORDER BY 1")
     bounds = cached_query(

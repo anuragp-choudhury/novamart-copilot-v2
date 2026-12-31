@@ -15,11 +15,13 @@ Key guarantees for free-tier Gemini / OpenRouter APIs:
 from __future__ import annotations
 
 import email.utils
+import gzip
 import hashlib
 import logging
 import os
 import random
 import re
+import shutil
 import sqlite3
 import threading
 import time
@@ -32,8 +34,55 @@ import pandas as pd
 logger = logging.getLogger("novamart.v2.llm")
 
 ROOT = Path(__file__).resolve().parent.parent
-DB_PATH = os.environ.get("NOVAMART_DB", str(ROOT / "ecommerce.db"))
-CACHE_PATH = Path(os.environ.get("NOVAMART_CACHE", str(ROOT / ".cache" / "llm_cache.sqlite")))
+IS_VERCEL = bool(os.environ.get("VERCEL") or os.environ.get("AWS_LAMBDA_FUNCTION_NAME"))
+_DEFAULT_DB = "/tmp/ecommerce.db" if IS_VERCEL else str(ROOT / "ecommerce.db")
+_DEFAULT_CACHE = "/tmp/llm_cache.sqlite" if IS_VERCEL else str(ROOT / ".cache" / "llm_cache.sqlite")
+DB_PATH = os.environ.get("NOVAMART_DB", _DEFAULT_DB)
+CACHE_PATH = Path(os.environ.get("NOVAMART_CACHE", _DEFAULT_CACHE))
+_db_download_lock = threading.Lock()
+
+
+def ensure_database() -> Path:
+    """
+    Ensure DB_PATH exists. On serverless hosts like Vercel, downloads the database once
+    into /tmp from `NOVAMART_DB_URL` (supports plain `.db` or gzipped `.db.gz`).
+    """
+    db_file = Path(DB_PATH)
+    if db_file.exists():
+        return db_file
+    url = (os.environ.get("NOVAMART_DB_URL") or "").strip()
+    if not url:
+        raise FileNotFoundError(
+            "ecommerce.db not found. Run `python scripts/build_database.py` locally, "
+            "or set NOVAMART_DB_URL on Vercel to download ecommerce.db.gz."
+        )
+    with _db_download_lock:
+        if db_file.exists():
+            return db_file
+        db_file.parent.mkdir(parents=True, exist_ok=True)
+        is_gz = url.split("?", 1)[0].lower().endswith(".gz")
+        raw_tmp = db_file.with_suffix(".download.tmp")
+        final_tmp = db_file.with_suffix(".db.tmp")
+        try:
+            logger.info("Downloading database from NOVAMART_DB_URL...")
+            with httpx.stream("GET", url, follow_redirects=True, timeout=55.0) as resp:
+                resp.raise_for_status()
+                with raw_tmp.open("wb") as out:
+                    for chunk in resp.iter_bytes(chunk_size=1024 * 256):
+                        out.write(chunk)
+            if is_gz:
+                with gzip.open(raw_tmp, "rb") as src, final_tmp.open("wb") as dst:
+                    shutil.copyfileobj(src, dst)
+                raw_tmp.unlink(missing_ok=True)
+            else:
+                os.replace(raw_tmp, final_tmp)
+            os.replace(final_tmp, db_file)
+            logger.info("Database ready at %s", db_file)
+        except Exception:
+            raw_tmp.unlink(missing_ok=True)
+            final_tmp.unlink(missing_ok=True)
+            raise
+    return db_file
 
 GEMINI_BASE = "https://generativelanguage.googleapis.com/v1beta"
 OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions"
@@ -666,6 +715,7 @@ def _sqlite_authorizer(action: int, arg1, arg2, dbname, source) -> int:
 
 
 def _ro_conn() -> sqlite3.Connection:
+    ensure_database()
     conn = sqlite3.connect(f"file:{DB_PATH}?mode=ro", uri=True, check_same_thread=False)
     conn.execute("PRAGMA query_only = ON")
     conn.set_authorizer(_sqlite_authorizer)

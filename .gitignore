@@ -5,6 +5,7 @@
 
 # Local databases & caches
 *.db
+*.db.gz
 *.db.tmp
 *.db-journal
 *.db-wal
