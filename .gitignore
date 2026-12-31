@@ -1,0 +1,28 @@
+# Secrets & local config
+.env
+.env.*
+.streamlit/secrets.toml
+
+# Local databases & caches
+*.db
+*.db.tmp
+*.db-journal
+*.db-wal
+*.db-shm
+.cache/
+
+# Large raw datasets
+data/*.csv
+
+# Python
+venv/
+.venv/
+__pycache__/
+*.py[cod]
+*$py.class
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

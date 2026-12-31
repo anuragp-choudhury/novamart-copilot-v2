@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NovaMart Analytics Co-Pilot</title>
+  <link rel="stylesheet" href="/assets/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Left Sidebar -->
+    <aside class="sidebar" id="sidebar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 3v18h18" />
+            <path d="M7 15l4-4 3 3 5-6" />
+          </svg>
+        </div>
+        <div class="brand-text">
+          <div class="brand-name">NovaMart</div>
+          <div class="brand-sub">Analytics Co-Pilot</div>
+        </div>
+        <button class="icon-btn mobile-only" id="closeSidebarBtn" aria-label="Close sidebar" title="Close menu">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <div class="dataset-pill" id="datasetPill">
+        <span class="dot"></span>
+        <span id="datasetLabel">Loading dataset…</span>
+      </div>
+
+      <!-- Filters -->
+      <section class="sidebar-section">
+        <div class="section-label">Scope filters</div>
+        <label class="field">
+          <span>Customer state</span>
+          <select id="stateFilter">
+            <option value="All States">All States</option>
+          </select>
+        </label>
+        <label class="field">
+          <span>Order year</span>
+          <select id="yearFilter">
+            <option value="All Years">All Years</option>
+          </select>
+        </label>
+        <label class="toggle-row" title="When disabled, uses an instant built-in summary with zero AI brief tokens.">
+          <span>AI-written brief</span>
+          <input type="checkbox" id="aiBriefToggle" checked />
+          <span class="switch" aria-hidden="true"></span>
+        </label>
+      </section>
+
+      <!-- Curated Question Library -->
+      <section class="sidebar-section sidebar-scroll">
+        <div class="section-label">Question library</div>
+        <div id="questionLibrary" class="question-library"></div>
+
+        <div class="section-label" style="margin-top: 18px;" id="historyLabel" hidden>Recent history</div>
+        <div id="historyList" class="history-list"></div>
+      </section>
+
+      <!-- Sidebar Footer -->
+      <div class="sidebar-footer">
+        <button class="footer-btn" id="openGuideBtn">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+          <span>Definitions &amp; limits</span>
+        </button>
+        <button class="footer-btn" id="openAdminBtn">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          <span>System &amp; AI status</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <main class="main">
+      <!-- Top Bar -->
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="icon-btn mobile-only" id="openSidebarBtn" aria-label="Open menu">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+          </button>
+          <div>
+            <h1 class="page-title">Executive Analytics</h1>
+            <p class="page-subtitle">Plain-English business intelligence backed by verified SQL</p>
+          </div>
+        </div>
+        <div class="topbar-right">
+          <span class="scope-pill" id="activeScopePill">All states • All years</span>
+          <button class="status-pill" id="statusPill" title="Open AI & system status">
+            <span class="status-dot" id="statusDot"></span>
+            <span id="statusText">AI ready</span>
+          </button>
+          <button class="icon-btn" id="themeToggle" aria-label="Toggle light or dark mode" title="Toggle theme">
+            <svg id="themeIconSun" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+            <svg id="themeIconMoon" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" hidden><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+          </button>
+        </div>
+      </header>
+
+      <!-- KPI Grid -->
+      <section class="kpi-grid" aria-label="Key performance indicators">
+        <article class="kpi-card" id="kpiOrders">
+          <div class="kpi-top">
+            <span class="kpi-label">Delivered orders</span>
+            <span class="kpi-icon">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
+            </span>
+          </div>
+          <div class="kpi-value" id="valOrders">—</div>
+          <div class="kpi-bottom">
+            <span class="kpi-delta" id="deltaOrders">Loading…</span>
+            <svg class="sparkline" id="sparkOrders" viewBox="0 0 100 28" preserveAspectRatio="none"></svg>
+          </div>
+        </article>
+
+        <article class="kpi-card" id="kpiRevenue">
+          <div class="kpi-top">
+            <span class="kpi-label">Gross revenue</span>
+            <span class="kpi-icon">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+            </span>
+          </div>
+          <div class="kpi-value" id="valRevenue">—</div>
+          <div class="kpi-bottom">
+            <span class="kpi-delta" id="deltaRevenue">Loading…</span>
+            <svg class="sparkline" id="sparkRevenue" viewBox="0 0 100 28" preserveAspectRatio="none"></svg>
+          </div>
+        </article>
+
+        <article class="kpi-card" id="kpiOtd">
+          <div class="kpi-top">
+            <span class="kpi-label">On-time delivery</span>
+            <span class="kpi-icon">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="3" width="15" height="13"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>
+            </span>
+          </div>
+          <div class="kpi-value" id="valOtd">—</div>
+          <div class="kpi-bottom">
+            <span class="kpi-delta" id="deltaOtd">Loading…</span>
+            <svg class="sparkline" id="sparkOtd" viewBox="0 0 100 28" preserveAspectRatio="none"></svg>
+          </div>
+        </article>
+
+        <article class="kpi-card" id="kpiScore">
+          <div class="kpi-top">
+            <span class="kpi-label">Avg review score</span>
+            <span class="kpi-icon">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+            </span>
+          </div>
+          <div class="kpi-value" id="valScore">—</div>
+          <div class="kpi-bottom">
+            <span class="kpi-delta" id="deltaScore">Loading…</span>
+            <svg class="sparkline" id="sparkScore" viewBox="0 0 100 28" preserveAspectRatio="none"></svg>
+          </div>
+        </article>
+      </section>
+
+      <!-- Hero Ask Command Card -->
+      <section class="ask-card">
+        <div class="ask-header">
+          <div>
+            <h2>Ask a business question</h2>
+            <p class="muted">Type in plain English or pick any verified question from the library — no SQL required.</p>
+          </div>
+          <div class="mode-switch" role="tablist" aria-label="Question mode">
+            <button class="mode-btn active" data-mode="custom" id="modeCustomBtn" role="tab">Ask AI</button>
+            <button class="mode-btn" data-mode="sample" id="modeSampleBtn" role="tab">Verified template</button>
+          </div>
+        </div>
+
+        <form id="askForm" class="ask-form">
+          <div id="customInputWrap" class="input-wrap">
+            <svg class="input-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input
+              id="questionInput"
+              type="text"
+              placeholder="e.g., Which 5 product categories generate the most revenue?"
+              autocomplete="off"
+              maxlength="500"
+            />
+          </div>
+          <div id="sampleSelectWrap" class="input-wrap sample-picker-wrap" hidden>
+            <button type="button" class="picker-trigger" id="samplePickerBtn" aria-haspopup="listbox" aria-expanded="false">
+              <span id="samplePickerLabel">Select a verified stakeholder question…</span>
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+            </button>
+            <input type="hidden" id="sampleSelect" value="" />
+            <div class="picker-menu" id="samplePickerMenu" role="listbox" hidden></div>
+          </div>
+          <div class="ask-btn-group">
+            <button type="submit" class="btn-primary" id="analyzeBtn">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+              <span>Analyze</span>
+            </button>
+            <button type="button" class="btn-secondary btn-icon-square" id="clearBtn" title="Clear question, results, and filters" aria-label="Clear question, results, and filters">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>
+            </button>
+          </div>
+        </form>
+
+        <div class="starter-row" id="starterRow"></div>
+      </section>
+
+      <!-- Progress Card -->
+      <section class="progress-card" id="progressCard" hidden>
+        <div class="spinner" aria-hidden="true"></div>
+        <div class="progress-body">
+          <div class="progress-title" id="progressTitle">Analyzing your question…</div>
+          <div class="progress-steps">
+            <span class="pstep" id="stepSql">1. Preparing SQL</span>
+            <span class="pstep" id="stepRun">2. Querying database</span>
+            <span class="pstep" id="stepBrief">3. Writing brief</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Error Banner -->
+      <section class="error-card" id="errorCard" hidden>
+        <div class="error-icon">!</div>
+        <div class="error-body">
+          <h3 id="errorTitle">Unable to complete analysis</h3>
+          <p id="errorMessage"></p>
+          <div class="error-actions" id="errorActions">
+            <button class="btn-secondary btn-sm" id="trySampleBtn">Try a verified question</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Welcome Empty State -->
+      <section class="empty-state" id="emptyState">
+        <div class="empty-icon">
+          <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+        </div>
+        <h3>Ready for your first question</h3>
+        <p class="muted">Click a curated question in the left library or type your own above to generate an executive summary, chart, table, and auditable SQL query.</p>
+        <div class="quick-grid" id="quickGrid"></div>
+      </section>
+
+      <!-- Results Deck -->
+      <section class="results-deck" id="resultsDeck" hidden>
+        <!-- Warnings -->
+        <div id="warningsArea"></div>
+
+        <!-- 1. Executive Answer -->
+        <article class="card answer-card">
+          <div class="card-header">
+            <div>
+              <div class="eyebrow">1. Executive Answer</div>
+              <h3 class="result-question" id="resultQuestion"></h3>
+            </div>
+            <div class="badge-group" id="resultBadges"></div>
+          </div>
+          <div class="brief-content" id="briefContent"></div>
+          <div class="card-actions">
+            <button class="btn-ghost btn-sm" id="copyBriefBtn">
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+              <span>Copy brief</span>
+            </button>
+            <button class="btn-ghost btn-sm" id="downloadMdBtn">
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              <span>Download brief (.md)</span>
+            </button>
+            <button class="btn-ghost btn-sm" id="regenBtn" hidden>
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+              <span>Regenerate SQL</span>
+            </button>
+          </div>
+        </article>
+
+        <!-- 2. Visualization + Data Table -->
+        <div class="viz-grid">
+          <!-- Chart Card -->
+          <article class="card chart-card">
+            <div class="card-header">
+              <div>
+                <div class="eyebrow">2. Visual Breakdown</div>
+                <h3 id="chartTitle">Chart</h3>
+              </div>
+              <div class="chart-controls" id="chartControls">
+                <select id="chartMetricSelect" class="compact-select" aria-label="Chart metric"></select>
+                <div class="chart-type-group" role="group" aria-label="Chart type">
+                  <button class="ctype-btn active" data-ctype="auto" title="Auto">Auto</button>
+                  <button class="ctype-btn" data-ctype="bar" title="Bar chart">Bar</button>
+                  <button class="ctype-btn" data-ctype="line" title="Line chart">Line</button>
+                  <button class="ctype-btn" data-ctype="area" title="Area chart">Area</button>
+                </div>
+                <button class="icon-btn" id="downloadPngBtn" title="Download chart as PNG" aria-label="Download chart PNG">
+                  <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+                </button>
+              </div>
+            </div>
+            <div class="chart-stage" id="chartStage"></div>
+          </article>
+
+          <!-- Table Card -->
+          <article class="card table-card">
+            <div class="card-header">
+              <div>
+                <div class="eyebrow">Data Table</div>
+                <h3 id="tableMeta">0 rows</h3>
+              </div>
+              <div class="table-controls">
+                <input type="search" id="tableSearch" class="compact-input" placeholder="Filter rows…" />
+                <button class="btn-secondary btn-sm" id="downloadCsvBtn">
+                  <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                  <span>CSV</span>
+                </button>
+              </div>
+            </div>
+            <div class="table-wrap" id="tableWrap"></div>
+          </article>
+        </div>
+
+        <!-- 3. SQL Audit Trail -->
+        <details class="card sql-drawer" id="sqlDrawer">
+          <summary>
+            <div>
+              <span class="eyebrow">3. SQL Audit Trail</span>
+              <span class="sql-summary-note">Click to inspect the exact read-only query executed</span>
+            </div>
+            <button type="button" class="btn-ghost btn-sm" id="copySqlBtn">Copy SQL</button>
+          </summary>
+          <pre class="sql-code" id="sqlCode"></pre>
+        </details>
+      </section>
+    </main>
+  </div>
+
+  <!-- Definitions Modal -->
+  <div class="modal-backdrop" id="guideModal" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="guideTitle">
+      <div class="modal-header">
+        <h3 id="guideTitle">Definitions &amp; dataset limits</h3>
+        <button class="icon-btn" data-close="guideModal" aria-label="Close">&times;</button>
+      </div>
+      <div class="modal-body">
+        <ul class="info-list">
+          <li><strong>Dataset period:</strong> Historical delivered orders only (Sep 2016 – Aug 2018), Brazil marketplace, amounts in Brazilian reais (<code>R$</code>).</li>
+          <li><strong>Gross revenue:</strong> Sum of item price plus shipping (<code>item_price + freight_value</code>).</li>
+          <li><strong>On-time delivery:</strong> Delivered on or before the estimated delivery date. Orders missing a delivery timestamp are excluded from the rate.</li>
+          <li><strong>No profit/margin data:</strong> Product cost (COGS) is not in the Olist dataset, so shipping cost % of price is used instead of fake margin guesses.</li>
+          <li><strong>All-time views:</strong> Customer segments (RFM) and Seller rollups are computed across all states and all years; filters apply to orders, items, and payments.</li>
+          <li><strong>Free-tier AI safety:</strong> Custom questions use sequential fallback with cooldowns and disk caching so free API quotas never get wiped out by parallel bursts.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- Admin / System Status Modal -->
+  <div class="modal-backdrop" id="adminModal" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="adminTitle">
+      <div class="modal-header">
+        <h3 id="adminTitle">System &amp; AI Provider Status</h3>
+        <button class="icon-btn" data-close="adminModal" aria-label="Close">&times;</button>
+      </div>
+      <div class="modal-body" id="adminBody">Loading…</div>
+    </div>
+  </div>
+
+  <!-- Floating Chart Tooltip & Toast -->
+  <div class="chart-tooltip" id="chartTooltip" hidden></div>
+  <div class="toast-container" id="toastContainer" aria-live="polite"></div>
+
+  <script src="/assets/app.js"></script>
+</body>
+</html>
