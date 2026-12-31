@@ -42,42 +42,86 @@ CACHE_PATH = Path(os.environ.get("NOVAMART_CACHE", _DEFAULT_CACHE))
 _db_download_lock = threading.Lock()
 
 
+_SQLITE_MAGIC = b"SQLite format 3\x00"
+_GZIP_MAGIC = b"\x1f\x8b"
+
+
+def _read_magic(path: Path, n: int = 16) -> bytes:
+    try:
+        with path.open("rb") as f:
+            return f.read(n)
+    except OSError:
+        return b""
+
+
+def _is_valid_sqlite(path: Path) -> bool:
+    return path.exists() and path.stat().st_size >= 100 and _read_magic(path, 16) == _SQLITE_MAGIC
+
+
+def _rewrite_github_release_url(url: str) -> str:
+    """Guard against common mistake: pasting a GitHub release tag URL instead of the asset download URL."""
+    m = re.match(r"^https://github\.com/([^/]+/[^/]+)/releases/tag/([^/?#]+)/*$", url.strip())
+    if m:
+        return f"https://github.com/{m.group(1)}/releases/download/{m.group(2)}/ecommerce.db.gz"
+    return url.strip()
+
+
 def ensure_database() -> Path:
     """
-    Ensure DB_PATH exists. On serverless hosts like Vercel, downloads the database once
-    into /tmp from `NOVAMART_DB_URL` (supports plain `.db` or gzipped `.db.gz`).
+    Ensure DB_PATH exists and is a valid SQLite file. On serverless hosts like Vercel,
+    downloads from `NOVAMART_DB_URL` (auto-detecting gzip or raw SQLite via magic bytes).
     """
     db_file = Path(DB_PATH)
-    if db_file.exists():
+    if _is_valid_sqlite(db_file):
         return db_file
-    url = (os.environ.get("NOVAMART_DB_URL") or "").strip()
+    url = _rewrite_github_release_url((os.environ.get("NOVAMART_DB_URL") or "").strip())
     if not url:
         raise FileNotFoundError(
             "ecommerce.db not found. Run `python scripts/build_database.py` locally, "
             "or set NOVAMART_DB_URL on Vercel to download ecommerce.db.gz."
         )
     with _db_download_lock:
-        if db_file.exists():
+        if _is_valid_sqlite(db_file):
             return db_file
+        if db_file.exists():
+            db_file.unlink(missing_ok=True)  # remove corrupt/HTML/gzip leftover
         db_file.parent.mkdir(parents=True, exist_ok=True)
-        is_gz = url.split("?", 1)[0].lower().endswith(".gz")
         raw_tmp = db_file.with_suffix(".download.tmp")
         final_tmp = db_file.with_suffix(".db.tmp")
         try:
             logger.info("Downloading database from NOVAMART_DB_URL...")
-            with httpx.stream("GET", url, follow_redirects=True, timeout=55.0) as resp:
+            with httpx.stream(
+                "GET",
+                url,
+                follow_redirects=True,
+                timeout=55.0,
+                headers={"Accept-Encoding": "identity", "User-Agent": "novamart-copilot-v2"},
+            ) as resp:
                 resp.raise_for_status()
+                ctype = resp.headers.get("content-type", "")
                 with raw_tmp.open("wb") as out:
                     for chunk in resp.iter_bytes(chunk_size=1024 * 256):
                         out.write(chunk)
-            if is_gz:
+
+            magic = _read_magic(raw_tmp, 16)
+            if magic.startswith(_GZIP_MAGIC):
                 with gzip.open(raw_tmp, "rb") as src, final_tmp.open("wb") as dst:
                     shutil.copyfileobj(src, dst)
                 raw_tmp.unlink(missing_ok=True)
-            else:
+            elif magic == _SQLITE_MAGIC:
                 os.replace(raw_tmp, final_tmp)
+            else:
+                preview = _read_magic(raw_tmp, 120).decode("utf-8", errors="ignore").replace("\n", " ")
+                raise RuntimeError(
+                    f"NOVAMART_DB_URL did not return a SQLite or .gz file "
+                    f"(content-type={ctype!r}, size={raw_tmp.stat().st_size}, start={preview[:80]!r}). "
+                    "Make sure NOVAMART_DB_URL is the direct .../releases/download/<tag>/ecommerce.db.gz link."
+                )
+
+            if not _is_valid_sqlite(final_tmp):
+                raise RuntimeError("Decompressed database file failed SQLite header validation.")
             os.replace(final_tmp, db_file)
-            logger.info("Database ready at %s", db_file)
+            logger.info("Database ready at %s (%d bytes)", db_file, db_file.stat().st_size)
         except Exception:
             raw_tmp.unlink(missing_ok=True)
             final_tmp.unlink(missing_ok=True)
