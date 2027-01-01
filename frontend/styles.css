@@ -383,6 +383,8 @@ select:focus, input:focus {
   border-radius: 14px;
   padding: 16px 18px;
   box-shadow: var(--shadow-sm);
+  min-width: 0;
+  overflow: hidden;
   transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.2s ease, box-shadow 0.2s ease;
 }
 .kpi-card:hover {
@@ -408,17 +410,21 @@ select:focus, input:focus {
   place-items: center;
 }
 .kpi-value {
-  font-size: 26px;
+  font-size: clamp(19px, 2.0vw, 26px);
   font-weight: 700;
   letter-spacing: -0.03em;
   font-variant-numeric: tabular-nums;
   margin-bottom: 10px;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
 }
 .kpi-bottom {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
+  flex-wrap: wrap;
+  min-width: 0;
 }
 .kpi-delta {
   font-size: 11.5px;
@@ -428,11 +434,21 @@ select:focus, input:focus {
   background: var(--surface-3);
   color: var(--text-muted);
   white-space: nowrap;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .kpi-delta.good { background: var(--good-soft); color: var(--good); }
 .kpi-delta.warn { background: var(--warn-soft); color: var(--warn); }
 
-.sparkline { width: 88px; height: 26px; flex-shrink: 0; }
+.sparkline {
+  width: 88px;
+  max-width: 100%;
+  height: 26px;
+  flex: 1 1 56px;
+  min-width: 48px;
+  display: block;
+}
 
 /* Ask Card */
 .ask-card {
@@ -1039,6 +1055,35 @@ table.data-table tbody tr:hover { background: var(--surface-2); }
   .ask-btn-group .btn-primary { flex: 1; padding: 12px 18px; }
   .ask-btn-group .btn-icon-square { width: 46px; padding: 0; }
   .quick-grid { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 560px) {
+  .kpi-grid { gap: 10px; }
+  .kpi-card { padding: 13px 13px 11px; }
+  .kpi-top { margin-bottom: 8px; gap: 6px; }
+  .kpi-label { font-size: 11.5px; }
+  .kpi-icon { width: 24px; height: 24px; flex-shrink: 0; }
+  .kpi-value {
+    font-size: clamp(16px, 4.7vw, 22px);
+    letter-spacing: -0.025em;
+    margin-bottom: 8px;
+  }
+  .kpi-bottom {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 7px;
+  }
+  .kpi-delta {
+    align-self: flex-start;
+    font-size: 10.5px;
+    white-space: normal;
+  }
+  .sparkline {
+    width: 100%;
+    height: 24px;
+    flex: none;
+    min-width: 0;
+  }
 }
 
 [hidden] { display: none !important; }
